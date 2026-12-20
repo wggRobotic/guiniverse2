@@ -37,13 +37,10 @@ private:
 
     rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr m_GaitDurationPublisher;
     std_msgs::msg::Float64 m_GaitDurationMessage;
-    float gait_duration_slider = 1.5;
+    float gait_duration_slider = 0.5;
 
     rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr m_PosePublisher;
     geometry_msgs::msg::PoseStamped m_PoseMessage;
-
-    rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr m_TargetHeightPublisher;
-    std_msgs::msg::Float64 m_TargetHeightMessage;
 
     struct {
         float scalar = 0.1f;
@@ -56,7 +53,7 @@ private:
         bool lock_input = false;
 
         ImVec2 ang_joy = ImVec2(0, 0), lin_joy = ImVec2(0, 0);
-        float roll = 0, pitch = 0, yaw = 0, target_height = 0.2;
+        float roll = 0, pitch = 0, target_height = 0.18;
 
     } m_Input;
 

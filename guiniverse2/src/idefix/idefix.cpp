@@ -9,7 +9,6 @@ Idefix::Idefix() : joystick_input("DualSense Wireless Controller"), node(std::ma
     m_GaitDurationPublisher = node->create_publisher<std_msgs::msg::Float64>("gait_duration", 2);
 
     m_PosePublisher = node->create_publisher<geometry_msgs::msg::PoseStamped>("cmd_pose", 2);
-    m_TargetHeightPublisher = node->create_publisher<std_msgs::msg::Float64>("cmd_height", 2);
 }
 
 Idefix::~Idefix() {}
@@ -25,7 +24,7 @@ void Idefix::on_gui_frame(GLFWwindow* window)
         ImGui::Checkbox("Lock Input", &m_Input.lock_input);
 
         ImGui::SameLine(0.0f, 100.0f);
-        if (ImGui::Button("Zero pose")) {m_Input.roll = 0; m_Input.pitch = 0; m_Input.yaw = 0;}
+        if (ImGui::Button("Zero pose")) {m_Input.roll = 0; m_Input.pitch = 0; m_Input.target_height = 0.18;}
 
         ImGui::Checkbox("Stamped", &m_Input.stamped);
         ImGui::Checkbox("Publish cmd", &m_Input.publish_cmd);
@@ -98,22 +97,19 @@ void Idefix::on_gui_frame(GLFWwindow* window)
         imgui_joystick("virtual linear joystick", 200.f, ImVec2(0.0f, 0.0f), (m_Input.lin_joy.x == 0.f && m_Input.lin_joy.y == 0.f) ? 0 : &m_Input.lin_joy, (m_Input.gas_button ? IM_COL32(150, 150, 150, 255) : (80, 80, 80, 255)));
 
         ImGui::SameLine(0.0f, 10.0f);
-        ImGui::VSliderFloat("speed", ImVec2(20, 200), &m_Input.scalar, 0.05f, 0.3f, "%.2f");
+        ImGui::VSliderFloat("speed", ImVec2(70, 200), &m_Input.scalar, 0.01f, 1.0f, "%.2f");
 
         ImGui::SameLine(0.0f, 10.0f);
-        ImGui::VSliderFloat("gait\ntime", ImVec2(20, 200), &gait_duration_slider, 0.3f, 2.0f, "%.2f");
+        ImGui::VSliderFloat("gait\ntime", ImVec2(70, 200), &gait_duration_slider, 0.3f, 3.0f, "%.2f");
 
         ImGui::SameLine(0.0f, 10.0f);
-        ImGui::VSliderFloat("roll", ImVec2(20, 200), &m_Input.roll, -0.8f, 0.8f, "%.2f");
+        ImGui::VSliderFloat("##roll", ImVec2(70, 200), &m_Input.roll, -0.8f, 0.8f, "%.2f");
 
         ImGui::SameLine(0.0f, 10.0f);
-        ImGui::VSliderFloat("pitch", ImVec2(20, 200), &m_Input.pitch, -0.8f, 0.8f, "%.2f");
+        ImGui::VSliderFloat("##pitch", ImVec2(70, 200), &m_Input.pitch, -0.8f, 0.8f, "%.2f");
 
         ImGui::SameLine(0.0f, 10.0f);
-        ImGui::VSliderFloat("yaw", ImVec2(20, 200), &m_Input.yaw, -0.4f, 0.4f, "%.2f");
-
-        ImGui::SameLine(0.0f, 10.0f);
-        ImGui::VSliderFloat("height", ImVec2(20, 200), &m_Input.target_height, 0.05f, 0.3f, "%.2f");
+        ImGui::VSliderFloat("roll\npitch\nheight", ImVec2(70, 200), &m_Input.target_height, 0.05f, 0.3f, "%.2f");
 
         ImVec4 twist_values = {m_Input.lin_joy.x * m_Input.ang_joy.x, m_Input.lin_joy.y * m_Input.ang_joy.x, m_Input.ang_joy.y, 0.0};
 
@@ -152,23 +148,19 @@ void Idefix::on_gui_frame(GLFWwindow* window)
 
         m_PoseMessage.pose.position.x = 0;
         m_PoseMessage.pose.position.y = 0;
-        m_PoseMessage.pose.position.z = 0;
+        m_PoseMessage.pose.position.z = m_Input.target_height;
 
         double cr = cos(m_Input.roll * 0.5), sr = sin(m_Input.roll * 0.5);
         double cp = cos(m_Input.pitch * 0.5), sp = sin(m_Input.pitch * 0.5);
-        double cy = cos(m_Input.yaw * 0.5), sy = sin(m_Input.yaw * 0.5);
 
-        m_PoseMessage.pose.orientation.w = cr * cp * cy + sr * sp * sy;
-        m_PoseMessage.pose.orientation.x = sr * cp * cy - cr * sp * sy;
-        m_PoseMessage.pose.orientation.y = cr * sp * cy + sr * cp * sy;
-        m_PoseMessage.pose.orientation.z = cr * cp * sy - sr * sp * cy;
+        m_PoseMessage.pose.orientation.w = cr * cp;
+        m_PoseMessage.pose.orientation.x = sr * cp;
+        m_PoseMessage.pose.orientation.y = cr * sp;
+        m_PoseMessage.pose.orientation.z = -sr* sp;
 
         m_PosePublisher->publish(m_PoseMessage);
 
-        m_TargetHeightMessage.data = m_Input.target_height;
-        m_TargetHeightPublisher->publish(m_TargetHeightMessage);
-
-        const char* gait_names[] = {"trot", "walk", "amble"};
+        const char* gait_names[] = {"stand", "trot", "walk", "amble"};
 
         if (ImGui::BeginCombo("Gait Mode", gait_names[gait_index]))
         {

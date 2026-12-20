@@ -14,7 +14,7 @@ void Guiniverse2::run()
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
     glfwWindowHint(GLFW_SAMPLES, 4);
-    auto window = glfwCreateWindow(800, 600, "Guiniverse2 ROS2 GUI", nullptr, nullptr);
+    auto window = glfwCreateWindow(1100, 500, "Guiniverse2 ROS2 GUI", nullptr, nullptr);
     if (!window) return;
 
     glfwMakeContextCurrent(window);
