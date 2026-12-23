@@ -10,22 +10,30 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
+#include <rclcpp/subscription.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <std_msgs/msg/float64.hpp>
 
 
-class Idefix : public RobotController
+class Pluto : public RobotController
 {
 public:
-    Idefix();
-    ~Idefix();
+    Pluto();
+    ~Pluto();
 
     void on_gui_frame(GLFWwindow* window) override;
 private:
 
+    std::atomic<bool> running;
+    std::thread thread;
+
     JoystickInput joystick_input;
 
     rclcpp::Node::SharedPtr node;
+
+    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr m_GaitTypesSubscription;
+    std::vector<std::string> gait_types;
+    std::mutex gait_types_mutex;
 
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr m_TwistPublisher;
     rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr m_TwistStampedPublisher;

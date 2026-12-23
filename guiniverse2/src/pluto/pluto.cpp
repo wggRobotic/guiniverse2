@@ -1,6 +1,12 @@
-#include <idefix/idefix.hpp>
+#include <algorithm>
+#include <chrono>
+#include <mutex>
+#include <pluto/pluto.hpp>
+#include <rclcpp/executors.hpp>
+#include <rclcpp/logging.hpp>
+#include <rclcpp/utilities.hpp>
 
-Idefix::Idefix() : joystick_input("DualSense Wireless Controller"), node(std::make_shared<rclcpp::Node>("guiniverse"))
+Pluto::Pluto() : joystick_input("DualSense Wireless Controller"), node(std::make_shared<rclcpp::Node>("guiniverse"))
 {
     m_Input.gas_button = false;
     m_TwistPublisher = node->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 2);
@@ -9,11 +15,36 @@ Idefix::Idefix() : joystick_input("DualSense Wireless Controller"), node(std::ma
     m_GaitDurationPublisher = node->create_publisher<std_msgs::msg::Float64>("gait_duration", 2);
 
     m_PosePublisher = node->create_publisher<geometry_msgs::msg::PoseStamped>("cmd_pose", 2);
+
+    m_GaitTypesSubscription = node->create_subscription<std_msgs::msg::String>("available_gait_types", rclcpp::QoS(1).transient_local(),
+        [this](std_msgs::msg::String::ConstSharedPtr msg) {
+            std::lock_guard<std::mutex> lock(gait_types_mutex);
+            
+            gait_types.clear();
+            std::stringstream ss(msg->data);
+            std::string name;
+
+            while (std::getline(ss, name, ':')) if (name != "") gait_types.push_back(name);
+        }
+    );
+
+    running.store(true);
+    thread = std::thread([this]() {
+        while (running.load())
+        {
+            rclcpp::spin_some(node);
+            rclcpp::sleep_for(std::chrono::nanoseconds(1000*1000*100));
+        }
+    });
 }
 
-Idefix::~Idefix() {}
+Pluto::~Pluto()
+{
+    running.store(false);
+    thread.join();
+}
 
-void Idefix::on_gui_frame(GLFWwindow* window)
+void Pluto::on_gui_frame(GLFWwindow* window)
 {
     joystick_input.update();
     joystick_input.ImGuiPanel("Jostick Input");
@@ -160,18 +191,31 @@ void Idefix::on_gui_frame(GLFWwindow* window)
 
         m_PosePublisher->publish(m_PoseMessage);
 
-        const char* gait_names[] = {"stand", "trot", "walk", "amble"};
-
-        if (ImGui::BeginCombo("Gait Mode", gait_names[gait_index]))
+        double pub_gait_mode = false;
         {
-            for (int i = 0; i < sizeof(gait_names)/sizeof(gait_names[0]); i++)
-                if (ImGui::Selectable(gait_names[i], gait_index == i)) gait_index = i;
-            
-            ImGui::EndCombo();
-        }
+            std::lock_guard<std::mutex> lock(gait_types_mutex);
 
-        m_GaitModeMessage.data = std::string(gait_names[gait_index]);
-        m_GaitModePublisher->publish(m_GaitModeMessage);
+            if (gait_types.empty())
+            {
+                if (ImGui::BeginCombo("Gait Mode", "Not received yet")) ImGui::EndCombo();
+            }
+            else
+            {
+                if (gait_index >= gait_types.size()) gait_index = 0;
+
+                if (ImGui::BeginCombo("Gait Mode", gait_types[gait_index].c_str()))
+                {
+                    for (uint32_t i = 0; i < gait_types.size(); i++) if (ImGui::Selectable(gait_types[i].c_str(), gait_index == i)) gait_index = i;
+                    
+                    ImGui::EndCombo();
+                }
+
+                pub_gait_mode = true;
+                m_GaitModeMessage.data = gait_types[gait_index];
+            }
+        }
+        
+        if (pub_gait_mode) m_GaitModePublisher->publish(m_GaitModeMessage);
 
         m_GaitDurationMessage.data = gait_duration_slider;
         m_GaitDurationPublisher->publish(m_GaitDurationMessage);

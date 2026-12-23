@@ -21,7 +21,6 @@ public:
 
 private:
 
-    std::atomic<bool> running;
     std::shared_ptr<RobotController> robot_controller;
     int robot_index;
 };

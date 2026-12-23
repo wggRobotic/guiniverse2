@@ -2,14 +2,17 @@
 #include <unistd.h>
 
 #include <quac/quac.hpp>
-#include <idefix/idefix.hpp>
+#include <pluto/pluto.hpp>
+
+std::atomic<bool> running;
+void handle_sigint(int sig) { running.store(false);}
 
 void Guiniverse2::run()
 {
     running.store(true);
-    robot_index = 0;
+    signal(SIGINT, handle_sigint);
 
-    rclcpp::on_shutdown([this]() { running.store(false); });
+    robot_index = 0;
 
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
@@ -57,7 +60,7 @@ void Guiniverse2::run()
             {
                 "None",
                 "Quac",
-                "Idefix",
+                "Pluto",
             };
 
             if (ImGui::BeginCombo("Select which robot to control", names[robot_index]))
@@ -106,7 +109,7 @@ void Guiniverse2::run()
                 
             case 0: break;
             case 1: {robot_controller = std::make_shared<Quac>(); break;}
-            case 2: {robot_controller = std::make_shared<Idefix>(); break;}
+            case 2: {robot_controller = std::make_shared<Pluto>(); break;}
             default: break;
 
             }

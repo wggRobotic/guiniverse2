@@ -11,7 +11,7 @@ int main(int argc, char **argv)
   if (!glfwInit()) return 1;
   glewInit();
 
-  rclcpp::init(argc, argv);
+  rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
 
   gst_init(NULL, NULL);
 

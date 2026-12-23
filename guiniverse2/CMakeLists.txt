@@ -74,7 +74,7 @@ add_executable(gui
   src/quac/quac_cmd.cpp
   src/quac/cam_overlay.cpp
 
-  src/idefix/idefix.cpp
+  src/pluto/pluto.cpp
 )
 
 target_include_directories(gui PRIVATE
